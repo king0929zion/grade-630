@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>630计算器</title>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --fg: #000000;
+            --muted: #777777;
+            --light: #f5f5f5;
+            --border: #000000;
+            --line: #e5e5e5;
+            --footer-h: 104px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 顶部 */
+        .header {
+            flex-shrink: 0;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg);
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .icon-btn:active {
+            background: var(--fg);
+            color: var(--bg);
+        }
+
+        .save-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--fg);
+            opacity: 0;
+            transition: opacity 0.3s;
+            margin-right: 4px;
+        }
+
+        .save-dot.show {
+            opacity: 1;
+        }
+
+        /* 表头 */
+        .list-header {
+            flex-shrink: 0;
+            display: grid;
+            grid-template-columns: 56px 1fr 64px 60px;
+            gap: 10px;
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--fg);
+            color: var(--bg);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .list-header span {
+            text-align: center;
+        }
+
+        .list-header span:first-child {
+            text-align: left;
+        }
+
+        /* 可滚动科目列表 */
+        .subjects {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: var(--footer-h);
+        }
+
+        .subject-row {
+            display: grid;
+            grid-template-columns: 56px 1fr 64px 60px;
+            gap: 10px;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--line);
+            min-height: 60px;
+            transition: background 0.12s;
+        }
+
+        .subject-row:nth-child(even) {
+            background: #fcfcfc;
+        }
+
+        .subject-row.active {
+            background: var(--light);
+        }
+
+        .subject-name {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .subject-full {
+            text-align: center;
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .score-input {
+            width: 100%;
+            padding: 10px 4px;
+            border: 1px solid var(--border);
+            text-align: center;
+            font-size: 17px;
+            font-weight: 800;
+            background: var(--bg);
+            color: var(--fg);
+            border-radius: 0;
+            -webkit-appearance: none;
+            appearance: none;
+            transition: background 0.12s, border-bottom-width 0.12s;
+        }
+
+        .score-input:focus {
+            outline: none;
+            background: var(--light);
+            border-bottom: 3px solid var(--border);
+            margin-bottom: -2px;
+        }
+
+        .score-input.over {
+            background: var(--fg);
+            color: var(--bg);
+        }
+
+        .score-input::placeholder {
+            color: #d0d0d0;
+            font-weight: 400;
+        }
+
+        .subject-converted {
+            text-align: center;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        /* 底部 - 固定定位 */
+        .footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--footer-h);
+            border-top: 2px solid var(--border);
+            background: var(--bg);
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            z-index: 50;
+        }
+
+        .total-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 6px;
+        }
+
+        .total-label {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .total-score-wrap {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+        }
+
+        .total-score {
+            font-size: 36px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .total-full {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .progress-box {
+            width: 100%;
+            height: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--fg);
+            transition: width 0.25s ease;
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>成绩计算器</h1>
+            <div class="header-actions">
+                <div class="save-dot" id="saveDot"></div>
+                <button class="icon-btn" onclick="clearAll()" title="清空">
+                    <i data-lucide="rotate-ccw" style="width:18px;height:18px;"></i>
+                </button>
+                <button class="icon-btn" onclick="fillFull()" title="全部满分">
+                    <i data-lucide="trophy" style="width:18px;height:18px;"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="list-header">
+            <span>科目</span>
+            <span>得分</span>
+            <span>满分</span>
+            <span>折合</span>
+        </div>
+
+        <div class="subjects" id="subjects"></div>
+
+        <div class="footer">
+            <div class="total-main">
+                <div class="total-label">总分</div>
+                <div class="total-score-wrap">
+                    <div class="total-score" id="totalScore">0</div>
+                    <div class="total-full">/ <span id="totalFull">630</span></div>
+                </div>
+            </div>
+            <div class="detail-row">
+                <span>得分率 <strong id="totalPercent">0%</strong></span>
+                <span>折合满分 630</span>
+            </div>
+            <div class="progress-box">
+                <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'scoreCalc_v1';
+        
+        const subjects = [
+            { name: '数学', full: 120, ratio: 1 },
+            { name: '英语', full: 100, ratio: 1 },
+            { name: '语文', full: 120, ratio: 1 },
+            { name: '物理', full: 100, ratio: 0.7 },
+            { name: '化学', full: 100, ratio: 0.5 },
+            { name: '政治', full: 100, ratio: 0.6 },
+            { name: '历史', full: 100, ratio: 0.6 },
+            { name: '体育', full: 50,  ratio: 1 }
+        ];
+
+        let saveTimer = null;
+
+        function init() {
+            const container = document.getElementById('subjects');
+            container.innerHTML = '';
+
+            subjects.forEach((subject, index) => {
+                const row = document.createElement('div');
+                row.className = 'subject-row';
+                row.innerHTML = `
+                    <div class="subject-name">${subject.name}</div>
+                    <div>
+                        <input type="number" 
+                               class="score-input" 
+                               id="input-${index}" 
+                               min="0" 
+                               max="${subject.full}" 
+                               step="0.5"
+                               inputmode="decimal"
+                               placeholder="0"
+                               oninput="handleInput(${index})"
+                               onkeydown="handleKey(event, ${index})"
+                               onfocus="highlightRow(this, true)"
+                               onblur="highlightRow(this, false)">
+                    </div>
+                    <div class="subject-full">${subject.full}</div>
+                    <div class="subject-converted" id="converted-${index}">0</div>
+                `;
+                container.appendChild(row);
+            });
+
+            const totalFull = subjects.reduce((sum, s) => sum + s.full * s.ratio, 0);
+            document.getElementById('totalFull').textContent = totalFull;
+
+            loadData();
+            lucide.createIcons();
+        }
+
+        function handleInput(index) {
+            const input = document.getElementById(`input-${index}`);
+            const val = parseFloat(input.value);
+            
+            if (!isNaN(val) && val > subjects[index].full) {
+                input.classList.add('over');
+            } else {
+                input.classList.remove('over');
+            }
+
+            calculate();
+            scheduleSave();
+        }
+
+        function handleKey(e, index) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const next = document.getElementById(`input-${index + 1}`);
+                if (next) next.focus();
+                else document.activeElement.blur();
+            }
+        }
+
+        function highlightRow(input, active) {
+            const row = input.closest('.subject-row');
+            if (active) row.classList.add('active');
+            else row.classList.remove('active');
+        }
+
+        function calculate() {
+            let total = 0;
+            let totalFull = 0;
+
+            subjects.forEach((subject, index) => {
+                const input = document.getElementById(`input-${index}`);
+                const convertedEl = document.getElementById(`converted-${index}`);
+                
+                let score = parseFloat(input.value);
+                if (isNaN(score)) score = 0;
+
+                const converted = score * subject.ratio;
+                convertedEl.textContent = formatNum(converted);
+
+                total += converted;
+                totalFull += subject.full * subject.ratio;
+            });
+
+            const percent = totalFull > 0 ? (total / totalFull * 100) : 0;
+
+            document.getElementById('totalScore').textContent = formatNum(total);
+            document.getElementById('totalPercent').textContent = percent.toFixed(1) + '%';
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+
+        function formatNum(n) {
+            return Number.isInteger(n) ? n.toString() : n.toFixed(1);
+        }
+
+        function scheduleSave() {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => saveData(), 400);
+        }
+
+        function saveData() {
+            const scores = subjects.map((_, index) => {
+                const val = document.getElementById(`input-${index}`).value;
+                return val === '' ? null : parseFloat(val);
+            });
+            
+            const data = {
+                version: 1,
+                scores: scores,
+                updatedAt: new Date().toISOString()
+            };
+            
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                flashSave();
+            } catch (e) {}
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                if (!data || !Array.isArray(data.scores)) return;
+                data.scores.forEach((score, index) => {
+                    if (index < subjects.length && score !== null && score !== undefined) {
+                        document.getElementById(`input-${index}`).value = score;
+                    }
+                });
+                calculate();
+            } catch (e) {}
+        }
+
+        function flashSave() {
+            const dot = document.getElementById('saveDot');
+            dot.classList.add('show');
+            setTimeout(() => dot.classList.remove('show'), 600);
+        }
+
+        function clearAll() {
+            subjects.forEach((_, index) => {
+                document.getElementById(`input-${index}`).value = '';
+            });
+            calculate();
+            saveData();
+        }
+
+        function fillFull() {
+            subjects.forEach((subject, index) => {
+                document.getElementById(`input-${index}`).value = subject.full;
+            });
+            calculate();
+            saveData();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) saveData();
+        });
+
+        init();
+    </script>
+</body>
+</html>
